@@ -122,6 +122,55 @@ Single-goroutine latency in microseconds (µs/op, measured via `go test -run=^no
 | `NTT288` / `InvNTT288` (288-point radix-2/3 NTT) | 3.98 / 4.47 | **0.84 / 0.91** | 4.7x / 4.9x |
 | `LeechCVP24` (single 24D Hexacode Leech CVP block) | 115.6 | **12.8** | 9.0x |
 
+### 3. Reference Comparison with FIPS 203 ML-KEM Implementations
+
+Single-goroutine latency in microseconds (µs/op, Go 1.27, `-benchtime=500ms`) comparing `selene` against the Go standard library (`crypto/mlkem`) and Cloudflare CIRCL (`circl/kem/mlkem`) on the same hosts (`—` denotes an unimplemented parameter set or unimplemented SIMD tier):
+
+**x86-64 — Intel Core i7-11700K (Rocket Lake, 3.60 GHz, linux/amd64)**
+
+| Category & Operation | stdlib pure | stdlib SIMD | circl AVX2 | circl AVX-512 | selene purego | selene avx2 | selene avx512 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Cat 1 KeyGen** (64 B seed) | — | — | 12.5 | — | 38.3 | 9.8 | **7.3** |
+| **Cat 1 Encaps** (parsed PK) | — | — | **6.2** | — | 40.4 | 12.4 | 10.5 |
+| **Cat 1 Encaps** (raw PK) | — | — | **12.7** | — | 54.4 | 19.2 | 15.5 |
+| **Cat 1 Decaps** (expanded SK) | — | — | **10.2** | — | 1,382.2 | 104.4 | 56.4 |
+| **Cat 1 DecapsFromSeed** | — | — | **21.8** | — | 1,414.3 | 122.8 | 63.0 |
+| **Cat 3 KeyGen** (64 B seed) | 47.1 | — | 19.3 | — | 66.1 | 18.6 | **13.6** |
+| **Cat 3 Encaps** (parsed PK) | 36.0 | — | **7.2** | — | 56.9 | 15.2 | 12.5 |
+| **Cat 3 Encaps** (raw PK) | 54.2 | — | **19.9** | — | 86.1 | 29.0 | 22.9 |
+| **Cat 3 Decaps** (expanded SK) | 53.2 | — | **12.4** | — | 1,406.0 | 110.2 | 59.9 |
+| **Cat 3 DecapsFromSeed** | 98.7 | — | **30.8** | — | 1,469.3 | 131.4 | 73.9 |
+| **Cat 5 KeyGen** (64 B seed) | 70.8 | — | 27.2 | — | 100.5 | 25.9 | **18.9** |
+| **Cat 5 Encaps** (parsed PK) | 54.1 | — | **9.0** | — | 75.4 | 17.0 | 13.4 |
+| **Cat 5 Encaps** (raw PK) | 84.8 | — | **28.2** | — | 121.4 | 37.9 | 28.9 |
+| **Cat 5 Decaps** (expanded SK) | 82.0 | — | **15.6** | — | 1,433.3 | 125.9 | 62.8 |
+| **Cat 5 DecapsFromSeed** | 156.0 | — | **42.6** | — | 1,529.5 | 142.0 | 81.8 |
+
+**ARM64 — AWS Graviton4 (c8g.4xlarge, Neoverse-V2, linux/arm64)**
+
+| Category & Operation | stdlib pure | stdlib SIMD | circl ARM64 | selene purego | selene arm64 |
+| :--- | ---: | ---: | ---: | ---: | ---: |
+| **Cat 1 KeyGen** (64 B seed) | — | — | 23.8 | 39.5 | **23.3** |
+| **Cat 1 Encaps** (parsed PK) | — | — | **17.7** | 43.3 | 22.7 |
+| **Cat 1 Encaps** (raw PK) | — | — | **28.6** | 55.9 | 37.2 |
+| **Cat 1 Decaps** (expanded SK) | — | — | **27.2** | 1,328.1 | 173.0 |
+| **Cat 1 DecapsFromSeed** | — | — | **50.8** | 1,364.8 | 195.0 |
+| **Cat 3 KeyGen** (64 B seed) | 56.7 | — | **39.6** | 65.4 | 41.3 |
+| **Cat 3 Encaps** (parsed PK) | 48.0 | — | **25.0** | 60.1 | 29.8 |
+| **Cat 3 Encaps** (raw PK) | 66.8 | — | **46.2** | 86.0 | 58.2 |
+| **Cat 3 Decaps** (expanded SK) | 70.2 | — | **37.5** | 1,348.3 | 183.7 |
+| **Cat 3 DecapsFromSeed** | 126.1 | — | **76.9** | 1,419.7 | 223.8 |
+| **Cat 5 KeyGen** (64 B seed) | 86.2 | — | 61.2 | 98.1 | **60.5** |
+| **Cat 5 Encaps** (parsed PK) | 72.4 | — | **33.9** | 76.5 | 34.9 |
+| **Cat 5 Encaps** (raw PK) | 103.2 | — | **70.2** | 120.6 | 79.2 |
+| **Cat 5 Decaps** (expanded SK) | 108.1 | — | **50.3** | 1,371.8 | 193.9 |
+| **Cat 5 DecapsFromSeed** | 193.2 | — | **111.2** | 1,471.6 | 253.3 |
+
+Notes on architectural scope and standalone benchmark isolation:
+- Go `crypto/mlkem` omits Category 1 (ML-KEM-512) and implements polynomial/NTT arithmetic strictly in portable Go without SIMD assembly tiers; `circl/kem/mlkem` accelerates 4-way AVX2 and 2-way ARM64 Keccak-f[1600] sponges while keeping polynomial/NTT arithmetic in Go without an `avx512` tier.
+- On Decaps, ML-KEM decodes 1 bit per coordinate via 1D threshold rounding (< 0.1 µs), whereas `selene` executes 11 constant-time 24D Hexacode Leech lattice CVP decodings (11 x 3.71 µs = 40.8 µs on `avx512`, 11 x 12.8 µs = 140.8 µs on `arm64`) to realize the +6.02 dB coding gain (+9.6 to +35.6 Core-SVP bits and DFR <= 2^-148.34 to 2^-267.97) plus full stack, arena, and register zeroization (0 allocs/op on pre-parsed and seed paths).
+- Third-party ML-KEM benchmark harnesses are intentionally not bundled in this repository so `go.mod` remains free of external cryptographic dependencies.
+
 ---
 
 ## Security Scope and Physical Side-Channel Note
