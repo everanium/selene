@@ -18,7 +18,7 @@ Go and multi-architecture Plan 9 SIMD assembly implementation of the **SELENE** 
 - **3-Smooth Cyclotomic Ring Phi_864(X) and 7-Layer 288-Point NTT**: Power-of-two cyclotomic degrees 2^(a-1) are never divisible by 3 and cannot tile cleanly into 24-coordinate Leech blocks. Over Phi_864(X) = X^288 - X^144 + 1 (n = phi(864) = 288 = 12 * 24) and prime q = 3457 = 1 + 4 * 864 = 1 + 2^7 * 3^3 (primitive 864th root zeta_864 = 2401, omega_6 = 723, omega_3 = 722), the ring splits completely into 288 linear slots via one Phi_6 trinomial split, four radix-2 layers (144 -> 9), and two radix-3 layers (9 -> 1), reducing ring multiplication to 288 pointwise products modulo 3457.
 - **Normative Zero-DIV Pure-int32 Hexacode Leech CVP Decoder**: Lifts noisy w in Z_3457^24 to integer target T_(2k) = 4 * (w_(2k) + w_(2k+1)) and T_(2k+1) = 4 * (w_(2k) - w_(2k+1)), computes nearest coset quotients via signed 32-bit SplitRank reciprocal qi = ((num + 6914) * 38825 + 3564) >> 29 (exhaustively exact across all 41,476 reachable inputs and all 82,969 contiguous integers in [-41484..+41484]), evaluates the 4-state Miracle Octad Generator / 64-codeword GF(4) Hexacode pull-schedule dynamic program with saturated sentinel `0x58000000`, and selects the unique global minimum under the associative total order (dist2, cand_id).
 - **Division-Free SplitRank Compression and SELENE-5 Lossless Encode12(u)**: For d < 12, Compress_d(x) computes ((x * 2^d + 1728) * 19878357) >> 36 with a single branchless remainder sign correction (exact across all 41,484 (d, x) pairs for d in 1..12). For SELENE-5 (du = 12), canonical coefficients u_i in [0..3456] are packed losslessly into 12 little-endian bits (c_u = 0) and reduced branchlessly modulo 3457 on decryption; any malformed ciphertext containing a non-canonical 12-bit slot in [3457..4095] cannot match canonical FO re-encryption output (< 3457) and deterministically triggers implicit rejection.
-- **Unified 7-Oracle SHAKE256 Schedule, Zero-Padding 33-Byte FO KEM, and Hardware SIMD Dispatch**: All seven random oracles absorb fixed-width pairwise prefix-free domain tags `"SELENE-v1-{G,MAT,CBD,PK,H,KDF,REJ}" || byte(param_id)` into an internal zero-allocation `shake256State` sponge (512-bit capacity across all categories). Encapsulation maps all 264 bits of the 33-byte FO message m directly onto 11 M_24 blocks with zero padding bits, and decapsulation unconditionally re-encrypts and selects `ss_ok` vs `ss_rej` via constant-time bitmasks. Dispatches automatically at runtime across `avx512` (AVX-512F/BW/DQ/VL + OS XSAVE ZMM), `avx2` (SSE4.1 + AVX + AVX2 + BMI1 + OS XSAVE YMM), `arm64` (baseline ARMv8-A ASIMD/NEON), and portable `purego`; all 20 x86-64 and 10 ARM64 Plan 9 assembly kernels execute with 0-byte stack frames (`NOSPLIT`) and scrub all live vector registers, opmasks, and scratch GPRs before returning.
+- **Unified 7-Oracle SHAKE256 Schedule, Zero-Padding 33-Byte FO KEM, and Hardware SIMD Dispatch**: All seven random oracles absorb fixed-width pairwise prefix-free domain tags `"SELENE-v1-{G,MAT,CBD,PK,H,KDF,REJ}" || byte(param_id)` into an internal zero-allocation `shake256State` sponge (512-bit capacity across all categories). Encapsulation maps all 264 bits of the 33-byte FO message m directly onto 11 M_24 blocks with zero padding bits, and decapsulation unconditionally re-encrypts and selects `ss_ok` vs `ss_rej` via constant-time bitmasks. Dispatches automatically at runtime across `avx512` (AVX-512F/BW/DQ/VL + OS XSAVE ZMM), `avx2` (AVX + AVX2 + BMI1 + OS XSAVE YMM), `arm64` (baseline ARMv8-A ASIMD/NEON), and portable `purego`; all 20 x86-64 and 10 ARM64 Plan 9 assembly kernels execute with 0-byte stack frames (`NOSPLIT`) and scrub all live vector registers, opmasks, and scratch GPRs before returning.
 
 ---
 
@@ -26,13 +26,13 @@ Go and multi-architecture Plan 9 SIMD assembly implementation of the **SELENE** 
 
 See **[`API.md`](API.md)** for complete Go type definitions, function signatures, error values, and zeroization guarantees.
 
-| Category | Exported Symbols | Key / Seed | Ciphertext / Block | Summary |
-| :--- | :--- | :---: | :---: | :--- |
-| **[Constants & Sizes](API.md#1-types-and-constants)** | `Version`, `VersionMajor`, `VersionMinor`, `VersionPatch`, `Q`, `N`, `LeechBlocks`, `VCoeffs`, `SecretKeySeedSize`, `SharedSecretSize`, `CoinsSize`, `MessageSize`, `SELENE{1,3,5}{PublicKeySize,CiphertextSize,CoinsSize,MessageSize,K,DU,DV}` | 32–1,760 B | 819–1,926 B | Semantic version constants, algebraic constants, and wire sizes for SELENE-1, SELENE-3, and SELENE-5 |
-| **[Tier Dispatch & Hygiene](API.md#2-runtime-dispatch-self-test-and-memory-zeroization)** | `TierID`, `TierAuto`, `TierPureGo`, `TierAVX2`, `TierAVX512`, `TierARM64`, `TierARMCrypto`, `Tier`, `TierCode`, `AvailableTiers`, `SetTier`, `SetTierCode`, `UseHardwareAcceleration`, `SelfTest`, `Zeroize` | — | — | Runtime tier introspection/override (`SELENE_FORCE_TIER` / `SELENE_TIER`), CAST `SelfTest`, and DSE-safe `Zeroize` |
-| **[Typed KEM (SELENE-1/3/5)](API.md#3-strongly-typed-kem-api-selene-1-selene-3-selene-5)** | `PublicKey{1,3,5}`, `ExpandedSecretKey{1,3,5}`, `KeyGen{1,3,5}`, `KeyGenDerand{1,3,5}`, `KeyGenDerandInto{1,3,5}`, `ParsePublicKey{1,3,5}`, `ExpandSecretKey{1,3,5}`, `DecapsFromSeed{1,3,5}` | 64–1,760 B | 819–1,926 B | Compile-time sized KEM handles caching pre-expanded A^T and h_pk, zero-allocation `*Into` paths, and concurrency-safe `Close()` |
-| **[Polymorphic `ParamSet` API](API.md#4-polymorphic-paramset-kem-api)** | `ParamSet` (`SELENE1`, `SELENE3`, `SELENE5`), `PublicKey`, `ExpandedSecretKey`, `KeyGen`, `KeyGenDerand`, `ParsePublicKey`, `ExpandSecretKey`, `Encaps`, `EncapsDerand`, `DecapsFromSeed` | 64–1,760 B | 819–1,926 B | Slice-oriented algorithm-agile KEM interface |
-| **[Leech Primitives](API.md#5-low-level-leech-lattice-primitives)** | `LeechEncodeBlock`, `LeechDecodeBlock` | 24 b | `[24]uint16` | Constant-time 24-bit M_24 torus encoder and normative 0-DIV int32 Hexacode Leech CVP decoder |
+| Category | Exported Symbols | Sizes | Summary |
+| :--- | :--- | :---: | :--- |
+| **[Constants & Sizes](API.md#1-types-and-constants)** | `Version`, `VersionMajor`, `VersionMinor`, `VersionPatch`, `Q`, `N`, `LeechBlocks`, `VCoeffs`, `SecretKeySeedSize`, `SharedSecretSize`, `CoinsSize`, `MessageSize`, `SELENE{1,3,5}PublicKeySize`, `SELENE{1,3,5}CiphertextSize`, `SELENE{1,3,5}CoinsSize`, `SELENE{1,3,5}MessageSize`, `SELENE{1,3,5}{K,DU,DV}` | 32–1,926 B | Version constants, ring constants, and wire sizes for SELENE-1, SELENE-3, and SELENE-5 |
+| **[Tier Dispatch & Hygiene](API.md#2-runtime-dispatch-self-test-and-memory-zeroization)** | `TierID`, `TierAuto`, `TierPureGo`, `TierAVX2`, `TierAVX512`, `TierARM64`, `TierARMCrypto`, `Tier`, `TierCode`, `AvailableTiers`, `SetTier`, `SetTierCode`, `UseHardwareAcceleration`, `SelfTest`, `Zeroize` | — | Runtime tier selection (`SELENE_FORCE_TIER` / `SELENE_TIER`), CAST `SelfTest`, and DSE-safe `Zeroize` |
+| **[Typed KEM (SELENE-1/3/5)](API.md#3-strongly-typed-kem-api-selene-1-selene-3-selene-5)** | `PublicKey{1,3,5}`, `ExpandedSecretKey{1,3,5}`, `KeyGen{1,3,5}`, `KeyGenDerand{1,3,5}`, `KeyGenDerandInto{1,3,5}`, `ParsePublicKey{1,3,5}`, `ExpandSecretKey{1,3,5}`, `DecapsFromSeed{1,3,5}` | 64–1,926 B | Compile-time sized KEM handles caching A^T and `h_pk`, 0-alloc `*Into` paths, and `Close()` |
+| **[Polymorphic `ParamSet` API](API.md#4-polymorphic-paramset-kem-api)** | `ParamSet` (`SELENE1`, `SELENE3`, `SELENE5`), `PublicKey`, `ExpandedSecretKey`, `KeyGen`, `KeyGenDerand`, `ParsePublicKey`, `ExpandSecretKey`, `Encaps`, `EncapsDerand`, `DecapsFromSeed` | 64–1,926 B | Slice-oriented algorithm-agile KEM interface |
+| **[Leech Primitives](API.md#5-low-level-leech-lattice-primitives)** | `LeechEncodeBlock`, `LeechDecodeBlock` | 24 b / 48 B | Constant-time 24-bit M_24 torus encoder and normative 0-DIV int32 Hexacode Leech CVP decoder |
 
 ---
 
@@ -40,14 +40,23 @@ See **[`API.md`](API.md)** for complete Go type definitions, function signatures
 
 Common wire sizes across SELENE-1, SELENE-3, and SELENE-5: `SecretKeySeedSize` = 64 B (d[32] || z[32]), `SharedSecretSize` = 32 B, `CoinsSize` / `MessageSize` = 33 B (264 bits across 11 M_24 blocks, 0 padding bits).
 
-| Scheme | Cat | n | k | kn | q | eta_1 / eta_2 | du / dv | PK (B) | CT (B) | PK + CT (B) | beta_primal | Core-SVP C (0.292*b) | Core-SVP Q (0.265*b) | Q (0.257*b) | Dual C | Certified Joint DFR |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **ML-KEM-512** | 1 | 256 | 2 | 512 | 3329 | 3 / 2 | 10 / 4 | 800 | 768 | 1,568 | 406 | 118.6 | 107.6 | 104.3 | 117.0 | 2^-138.80 |
-| **SELENE-1** | **1** | **288** | **2** | **576** | **3457** | **2 / 2** | **10 / 3** | **896** | **819** | **1,715** | **439** | **128.2** | **116.3** | **112.8** | **126.7** | **<= 2^-148.34** |
-| **ML-KEM-768** | 3 | 256 | 3 | 768 | 3329 | 2 / 2 | 10 / 4 | 1,184 | 1,088 | 2,272 | 624 | 182.2 | 165.4 | 160.4 | 180.2 | 2^-164.80 |
-| **SELENE-3** | **3** | **288** | **3** | **864** | **3457** | **2 / 2** | **10 / 5** | **1,328** | **1,245** | **2,573** | **713** | **208.2** | **188.9** | **183.2** | **206.2** | **<= 2^-200.22** |
-| **ML-KEM-1024** | 5 | 256 | 4 | 1024 | 3329 | 2 / 2 | 11 / 5 | 1,568 | 1,568 | 3,136 | 874 | 255.2 | 231.6 | 224.6 | 252.6 | 2^-174.80 |
-| **SELENE-5** | **5** | **288** | **4** | **1152** | **3457** | **2 / 2** | **12\* / 6** | **1,760** | **1,926** | **3,686** | **996** | **290.8** | **263.9** | **256.0** | **288.2** | **<= 2^-267.97** |
+| Scheme | Cat | n | k | kn | q | eta_1 / eta_2 | du / dv | PK (B) | CT (B) | PK + CT (B) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: |
+| **ML-KEM-512** | 1 | 256 | 2 | 512 | 3329 | 3 / 2 | 10 / 4 | 800 | 768 | 1,568 |
+| **SELENE-1** | **1** | **288** | **2** | **576** | **3457** | **2 / 2** | **10 / 3** | **896** | **819** | **1,715** |
+| **ML-KEM-768** | 3 | 256 | 3 | 768 | 3329 | 2 / 2 | 10 / 4 | 1,184 | 1,088 | 2,272 |
+| **SELENE-3** | **3** | **288** | **3** | **864** | **3457** | **2 / 2** | **10 / 5** | **1,328** | **1,245** | **2,573** |
+| **ML-KEM-1024** | 5 | 256 | 4 | 1024 | 3329 | 2 / 2 | 11 / 5 | 1,568 | 1,568 | 3,136 |
+| **SELENE-5** | **5** | **288** | **4** | **1152** | **3457** | **2 / 2** | **12\* / 6** | **1,760** | **1,926** | **3,686** |
+
+| Scheme | Cat | beta_primal | Core-SVP C (0.292*b) | Core-SVP Q (0.265*b) | Q (0.257*b) | Dual C | Certified Joint DFR |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **ML-KEM-512** | 1 | 406 | 118.6 | 107.6 | 104.3 | 117.0 | 2^-138.80 |
+| **SELENE-1** | **1** | **439** | **128.2** | **116.3** | **112.8** | **126.7** | **<= 2^-148.34** |
+| **ML-KEM-768** | 3 | 624 | 182.2 | 165.4 | 160.4 | 180.2 | 2^-164.80 |
+| **SELENE-3** | **3** | **713** | **208.2** | **188.9** | **183.2** | **206.2** | **<= 2^-200.22** |
+| **ML-KEM-1024** | 5 | 874 | 255.2 | 231.6 | 224.6 | 252.6 | 2^-174.80 |
+| **SELENE-5** | **5** | **996** | **290.8** | **263.9** | **256.0** | **288.2** | **<= 2^-267.97** |
 
 (In SELENE-5, 12* denotes lossless 12-bit Encode12(u) encoding of canonical coefficients in [0..3456] with zero compression noise c_u = 0.)
 
@@ -132,27 +141,127 @@ Single-goroutine latency in microseconds (µs/op, measured via `go test -run=^no
 
 ---
 
-## Testing, Benchmarks, and Verification
+## Reproduce
 
+### 1. Run Complete Test Suite
 ```bash
+# Run static checks, unit tests, canonical KATs, Voronoi boundary ties, tamper checks, and zeroization tests:
 go vet ./...
 go test -v -count=1 ./...
+
+# Run under the Go race detector, unoptimized (-N -l), and pointer-discipline checks:
 go test -race -count=1 ./...
-go test -tags purego -count=1 ./...
-go test -gcflags="all=-N -l" -v -count=1 ./...
+go test -gcflags="all=-N -l" -count=1 ./...
 go test -gcflags="all=-d=checkptr=1" -count=1 ./...
 
-# Force specific execution tiers:
-SELENE_FORCE_TIER=purego go test -run=^none -bench=. -benchmem .
-SELENE_FORCE_TIER=avx2   go test -run=^none -bench=. -benchmem .
-SELENE_FORCE_TIER=avx512 go test -run=^none -bench=. -benchmem .
-SELENE_FORCE_TIER=arm64  go test -run=^none -bench=. -benchmem .
+# Verify portable purego build and cross-architecture compilation:
+go test -tags purego -v -count=1 ./...
+GOARCH=386 go test -tags purego -c -o /tmp/selene_386.test .
+GOARCH=s390x go test -tags purego -c -o /tmp/selene_s390x.test .
+GOARCH=arm64 go vet ./...
+rm -f /tmp/selene_386.test /tmp/selene_s390x.test
+```
 
-# Reproduce and verify deterministic analysis logs:
+### 2. Test Specific Execution Tiers
+Set `SELENE_FORCE_TIER` (or `SELENE_TIER`) to force a specific execution tier at startup:
+```bash
+SELENE_FORCE_TIER=purego go test -v -count=1 ./...
+SELENE_FORCE_TIER=avx2 go test -v -count=1 ./...
+SELENE_FORCE_TIER=avx512 go test -v -count=1 ./...
+SELENE_FORCE_TIER=arm64 go test -v -count=1 ./...
+```
+
+### 3. Run Benchmarks
+```bash
+# Auto-selected tier with allocation accounting:
+go test -run=^none -bench=. -benchmem ./...
+
+# Benchmark individual tiers:
+SELENE_FORCE_TIER=purego go test -run=^none -bench=. -benchtime=500ms .
+SELENE_FORCE_TIER=avx2 go test -run=^none -bench=. -benchtime=500ms .
+SELENE_FORCE_TIER=avx512 go test -run=^none -bench=. -benchtime=500ms .
+SELENE_FORCE_TIER=arm64 go test -run=^none -bench=. -benchtime=500ms .
+```
+
+### 4. Run Cryptanalytic & Algebraic Verification Suite
+```bash
 python3 analysis/run.py list
 python3 analysis/run.py all --quick
 python3 analysis/run.py all
 ```
+
+---
+
+## Usage Example
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/everanium/selene"
+)
+
+func main() {
+	// 0. Optional power-on Known-Answer Self-Test (CAST)
+	if err := selene.SelfTest(); err != nil {
+		panic(err)
+	}
+	fmt.Printf("Active tier: %s\n", selene.Tier())
+
+	// 1. Strongly-typed SELENE-1 KeyGen, ParsePublicKey, Encaps, and pre-expanded Decaps
+	pkBytes, dkSeed, err := selene.KeyGen1()
+	if err != nil {
+		panic(err)
+	}
+	sk := selene.ExpandSecretKey1(&dkSeed)
+	defer sk.Close()
+	selene.Zeroize(dkSeed[:])
+
+	pk, err := selene.ParsePublicKey1(pkBytes[:])
+	if err != nil {
+		panic(err)
+	}
+	ct, ssSender, err := pk.Encaps()
+	if err != nil {
+		panic(err)
+	}
+	ssReceiver, err := sk.Decaps(ct[:])
+	if err != nil {
+		panic(err)
+	}
+	fmt.Printf("SELENE-1 shared secret match: %v (pk=%d B, ct=%d B)\n",
+		ssSender == ssReceiver, len(pkBytes), len(ct))
+
+	// 2. Scrub ephemeral shared secrets when finished
+	selene.Zeroize(ssSender[:])
+	selene.Zeroize(ssReceiver[:])
+}
+```
+
+---
+
+## References
+
+1. **Sphere Packings, Lattices and Groups & Maximum-Likelihood Soft Decision Decoding of Binary Block Codes and the Leech Lattice**
+   John H. Conway, Neil J. A. Sloane, Grundlehren der mathematischen Wissenschaften, vol. 290, 3rd ed., Springer, 1999; and Alexander Vardy, Yair Be'ery, IEEE Transactions on Information Theory, vol. 39, no. 4, pp. 1435–1444, 1993.
+
+2. **On Ideal Lattices and Learning with Errors over Rings**
+   Vadim Lyubashevsky, Chris Peikert, Oded Regev.
+   Advances in Cryptology — EUROCRYPT 2010, LNCS vol. 6110, pp. 1–23, and Journal of the ACM, vol. 60, no. 6, Article 43, 2013.
+
+3. **Module-Lattice-Based Key-Encapsulation Mechanism Standard (ML-KEM)**
+   National Institute of Standards and Technology (NIST).
+   Federal Information Processing Standards Publication 203 (FIPS 203), August 2024, [doi:10.6028/NIST.FIPS.203](https://doi.org/10.6028/NIST.FIPS.203).
+
+4. **A Modular Analysis of the Fujisaki-Okamoto Transformation**
+   Dennis Hofheinz, Kathrin Hovelmanns, Eike Kiltz.
+   Theory of Cryptography Conference (TCC 2017), Part I, LNCS vol. 10677, pp. 341–371, [IACR ePrint 2017/604](https://eprint.iacr.org/2017/604).
+
+5. **SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions**
+   National Institute of Standards and Technology (NIST).
+   Federal Information Processing Standards Publication 202 (FIPS 202), August 2015, [doi:10.6028/NIST.FIPS.202](https://doi.org/10.6028/NIST.FIPS.202).
 
 ---
 
