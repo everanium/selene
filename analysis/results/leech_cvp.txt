@@ -1,0 +1,43 @@
+$ python3 analysis/run.py leech_cvp
+==================================================================================
+SELENE — Leech Lattice (Lambda_24 / M_24) Normative 0-DIV int32 CVP Verification
+==================================================================================
+[1] G_24[24,12,8] MOG/Hexacode construction:
+    |H_6| = 64, |G_24| = 4096
+    Weight distribution: [(0, 1), (8, 759), (12, 2576), (16, 759), (24, 1)]
+    Linearity & Euclidean self-duality (5000 random pairs): PASS
+
+[2] Half-Hadamard Leech lattice M_24 = (1/2) diag(H_2) L_24:
+    HNF diagonal: [1, 1, 1, 2, 1, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 4, 2, 2, 2, 4, 2, 4, 4, 4]
+    det(M_24) = 16777216 = 2^24, [M_24 : 4*Z^24] = 2^24
+    Arithmetic constellation ((v * 3457 + 2) >> 2): [0, 864, 1729, 2593] (0 LUTs)
+    Bijection & 4*Z^24 coset check (10005 tests) + non-affinity (64/64): PASS
+
+[3] Exhaustive Normative 0-DIV int32 SplitRank Reciprocal Verification:
+    qi = ((num + 6914) * 38825 + 3564) >> 29, INF_I32 = 0x58000000
+    41476/41,476 reachable (T_i, m, b) inputs & 82969/82,969 contiguous numerators: PASS
+
+[4] Normative Scalar vs SIMD (4/8/16-lane) vs Canonical 4,096-CW Brute-Force Parity:
+    [KAT PASS] w_tie_24way           : dist2=191185952 | cand_id=257 | msg24=0x8852db
+    [KAT PASS] w_tie_3way            : dist2=191103008 | cand_id=  4 | msg24=0x001000
+    [KAT PASS] w_tie_antipodal_facet : dist2= 95606816 | cand_id=  0 | msg24=0x000000
+    [KAT PASS] w_tie_cross_parity    : dist2= 95606816 | cand_id=  0 | msg24=0x7e002a
+    [KAT PASS] w_tie_crosscol_zflip  : dist2=152041536 | cand_id=  3 | msg24=0x490000
+    100/100 random torus targets + 100/100 synthetic 512-way SIMD-4/8/16 reductions: PASS
+
+[5] Zero-Error Packing-Sphere Verification (q = 3457, R_pack = q/2 = 1728.5):
+    500/500 boundary errors (0.90..0.995 * R_pack) decoded with 0 errors: PASS
+
+[6] Empirical Gaussian Noise-Margin Comparison (24 bits/block, q = 3457, N = 400 trials/sigma):
+      sigma |   1D (ML-KEM) |  E_8 (+3.01 dB) |  Lambda_24 (+6.02 dB)
+    ----------------------------------------------------------------
+      220.0 |        0.0025 |          0.0000 |                0.0000
+      260.0 |        0.0100 |          0.0000 |                0.0000
+      300.0 |        0.1050 |          0.0150 |                0.0000
+      340.0 |        0.2425 |          0.0750 |                0.0050
+      380.0 |        0.3900 |          0.1700 |                0.0825
+      420.0 |        0.5975 |          0.4025 |                0.2500
+      460.0 |        0.7650 |          0.5800 |                0.4850
+      500.0 |        0.8350 |          0.7650 |                0.7050
+
+ALL LEECH LATTICE CVP VERIFICATION CHECKS PASSED.

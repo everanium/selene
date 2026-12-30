@@ -1,0 +1,21 @@
+$ python3 analysis/run.py kat_summary
+=== 1. Low-Level Primitives, Voronoi Tie KATs, and Cross-Tier Determinism ===
+  SelfTest (SHAKE256, 288-pt NTT/InvNTT, SELENE-1) : PASS
+  LeechEncodeBlock / LeechDecodeBlock bijection    : PASS (6 / 6 boundary vectors)
+  Voronoi tie KAT w_tie_24way                      : PASS (msg24=0x8852db)
+  Voronoi tie KAT w_tie_3way                       : PASS (msg24=0x001000)
+  Voronoi tie KAT w_tie_antipodal_facet            : PASS (msg24=0x000000)
+  Voronoi tie KAT w_tie_cross_parity               : PASS (msg24=0x7e002a)
+  Voronoi tie KAT w_tie_crosscol_zflip             : PASS (msg24=0x490000)
+
+=== 2. Canonical KEM KAT Vectors, Implicit Rejection, and Canonicality Summary ===
+Suite      Idx   PK_B   CT_B   PK SHA-256 (prefix)   CT SHA-256 (prefix)   Shared Secret (prefix)   Tamper & Canon Checks
+--------   ---   ----   ----   -------------------   -------------------   ----------------------   ---------------------
+SELENE-1    #0    896    819   fd26383a508bae71..   abea9e0982239847..   241685d23ec61ba022fc..   3/3 rej + badPK err
+SELENE-1    #1    896    819   72d43d118134acd6..   671db42b5af78d60..   4df6d506d16a0a367a81..   3/3 rej + badPK err
+SELENE-3    #0   1328   1245   63bd1f090263051b..   eb347da7be98abd1..   4a948f81a995c4f38193..   3/3 rej + badPK err
+SELENE-3    #1   1328   1245   3a32a6cf44d1cd5e..   db0696477e21242d..   68de2464279750577ccd..   3/3 rej + badPK err
+SELENE-5    #0   1760   1926   6ed175d102b15d3a..   0c181051a2dddbd1..   a3b349693292b36e4e0e..   3/3 rej + badPK err
+SELENE-5    #1   1760   1926   ccfd52005e6247f3..   fa99fea8525614b5..   de1a436d45ba9544141a..   3/3 rej + badPK err
+
+ALL CANONICAL SELENE KAT VECTORS, VORONOI TIE KATS, AND IMPLICIT-REJECTION INVARIANTS VERIFIED.

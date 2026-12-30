@@ -1,0 +1,48 @@
+$ python3 analysis/run.py param_security_dfr
+==============================================================================================
+SELENE — Algebraic, Cyclotomic DFT, Core-SVP Security, and Certified Joint-Convolution DFR
+==============================================================================================
+
+[1] Ring Phi_864(X) = X^288 - X^144 + 1 & Prime q = 3457 Verification:
+    m = 864 = 2^5 * 3^3, degree n = phi(864) = 288 = 12 x 24 Leech blocks
+    q = 3457 = 1 + 4 * 864 = 1 + 2^7 * 3^3 (prime, 12 bits < 4096, fits in int16_t)
+    Primitive root g = 7, ZETA_864 = 2401, OMEGA_6 = zeta^144 = 723
+    Trinomial variance multipliers m_j: lower=[288..431] (mean 359.5), upper=432 (= 1.5*n)
+    Per-24-block mean m_j (blocks 0..11): [419.5, 395.5, 371.5, 347.5, 323.5, 299.5, 432.0, 432.0, 432.0, 432.0, 432.0, 432.0]
+
+[2] Complex Cyclotomic Phi_864 DFT Factorization & Voronoi Spectral Envelope:
+    max|J^T J - [[I, 0.5*I], [0.5*I, I]]| = 1.47e-14 (spectrum {0.5, 1.5}): PASS
+    max|Psi(y_tilde) - J^T D_2x2(y_tilde) J| = 1.20e-13: PASS
+    Norm-4 extremal boxcar (+1^16, 0^8) in block 6: lambda_max(G) = 666.81, lambda_3(G) = 634.11, Tr(G) = 6912.0
+    Norm-6 Golay dodecad DC-sum cap: (1,0)^12 not in G_24 => max |sum y_j| = 18 => universal L_max,n6 = 972.00
+
+[3] Canonical SELENE-1/3/5 vs FIPS 203 ML-KEM-512/768/1024 (Core-SVP & Certified DFR):
+    DFR Evaluation Mode: Full 2,162,160-n4 (Top-55/blk SVD) + 184.5M-n6 Sweep
+    Scheme         kn    q e1/e2 du/dv |    PK    CT  PK+CT |  b_p C(.292) Q(.265) Q(.257)  DualC |   1D Base  Cert Joint DFR
+    --------------------------------------------------------------------------------------------------------------------
+    ML-KEM-512    512 3329  3/2  10/4  |   800   768   1568 |  406   118.6   107.6   104.3  117.0 |        -- 2^ -138.80
+    SELENE-1      576 3457  2/2   10/3 |   896   819   1715 |  439   128.2   116.3   112.8  126.7 | 2^ -271.6    <= 2^-148.34
+      -> Delta vs ML-KEM-512: PK +96 B, CT +51 B, Core-SVP +9.6b C / +8.7b Q (r=0: <= 2^-148.34, n6_all: <= 2^-165.50)
+    ML-KEM-768    768 3329  2/2  10/4  |  1184  1088   2272 |  624   182.2   165.4   160.4  180.2 |        -- 2^ -164.80
+    SELENE-3      864 3457  2/2   10/5 |  1328  1245   2573 |  713   208.2   188.9   183.2  206.2 | 2^ -455.4    <= 2^-200.22
+      -> Delta vs ML-KEM-768: PK +144 B, CT +157 B, Core-SVP +26.0b C / +23.6b Q (r=0: <= 2^-199.55, r=2 SVD: <= 2^-200.22, n6_all: <= 2^-218.90)
+    ML-KEM-1024  1024 3329  2/2  11/5  |  1568  1568   3136 |  874   255.2   231.6   224.6  252.6 |        -- 2^ -174.80
+    SELENE-5     1152 3457  2/2  12*/6 |  1760  1926   3686 |  996   290.8   263.9   256.0  288.2 | 2^ -566.6    <= 2^-267.97
+      -> Delta vs ML-KEM-1024: PK +192 B, CT +358 B, Core-SVP +35.6b C / +32.3b Q (r=0: <= 2^-267.97, n6_all: <= 2^-299.41)
+    (* du = 12* denotes lossless 12-bit Encode12(u) in [0, 3456] with zero compression noise c_u = 0.)
+
+[4] Comparative 3-Smooth Cyclotomic Ring Summary (q = 3457, eta1 = eta2 = 2):
+    Phi_576 (n=192, k=3, 1.5b/c)  : kn= 576 | PK= 896 B, CT= 840 B | b_p=439 (128.2b C / 116.3b Q) | 8 blks -> 1.5b/c (-3.01 dB loss), CT=840 B
+    Phi_864 SELENE-1 (10,3)       : kn= 576 | PK= 896 B, CT= 819 B | b_p=439 (128.2b C / 116.3b Q) | 11 blks @ 1.0b/c (+6.02 dB), PK=896, CT=819 B
+    Phi_864 SELENE-3 (10,5)       : kn= 864 | PK=1328 B, CT=1245 B | b_p=713 (208.2b C / 188.9b Q) | 11 blks @ 1.0b/c (+6.02 dB), PK=1328, CT=1245 B
+    Phi_864 SELENE-5 (Encode12,6) : kn=1152 | PK=1760 B, CT=1926 B | b_p=996 (290.8b C / 263.9b Q) | 11 blks @ 1.0b/c, c_u=0, PK=1760, CT=1926 B
+    Phi_1152 (n=384, k=1)         : kn= 384 | PK= 608 B, CT= 579 B | b_p=264 ( 77.1b C /  70.0b Q) | INSECURE (kn=384, Core-SVP C=77.1b); k=2 skips Cat 1
+
+[5] Deterministic Monte Carlo Gram Validation (N = 20,000 CBD_2 keys on worst boxcar facet):
+    E[||Phi(s)^T y_box||_2^2]  : empirical =  6916.97 vs exact theory =  6912.00
+    Std(||Phi(s)^T y_box||_2^2): empirical =  2324.57 vs exact theory =  2319.65
+    c=0.0003 (c*lmax=0.200): 1D=1.0368 < emp_ln_MGF=1.1057 (+-0.0031) vs HS_det_UB=1.1060 [PASS]
+    c=0.0006 (c*lmax=0.400): 1D=2.0736 < emp_ln_MGF=2.3876 (+-0.0101) vs HS_det_UB=2.3925 [PASS]
+    c=0.0009 (c*lmax=0.600): 1D=3.1104 < emp_ln_MGF=3.9379 (+-0.0353) vs HS_det_UB=3.9704 [PASS]
+
+ALL RING, CORE-SVP, AND CERTIFIED JOINT-CONVOLUTION DFR CHECKS PASSED.

@@ -1,0 +1,13 @@
+# Go test & coverage artifacts
+*.test
+*.out
+
+# Analysis build binaries & Python caches
+analysis/build/
+analysis/go/selene_bench
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS metadata
+.DS_Store

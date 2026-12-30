@@ -1,0 +1,74 @@
+$ python3 analysis/run.py selene_ref
+========================================================================================
+SELENE — Unified SHAKE256 Reference Implementation & Canonical KEM KAT Suite
+========================================================================================
+[1] 288-point NTT / InvNTT vs schoolbook mod (X^288 - X^144 + 1): 10/10 PASS
+[2] SplitRank division-free Compress_d (d in 1..12, all 3,457 inputs): 41,484/41,484 PASS
+[3] Unified SHAKE256 7-Oracle Schedule & Crypto Invariant Checks:
+    SampleNTT overflow tail: Pr[>5 blks (680 B)] = 2^-88.6618, Pr[>6 blks (816 B)] = 2^-220.8023
+    21/21 (oracle, param_id) prefix-freeness, non-affinity, 33-byte m[32] & z[32] sensitivity: PASS
+[4] End-to-End KEM Round-Trips (30/30) & Strict < 3457 PK Canonicality (first/last slot): PASS
+
+[5] Six Canonical Deterministic KEM KAT Vectors (SELENE-1, SELENE-3, SELENE-5 x index 0..1):
+----------------------------------------------------------------------------------------
+KAT SELENE-1 [index=0] (param_id=1, PK=896 B, CT=819 B):
+  skSeed      = 05121f2c394653606d7a8794a1aebbc8d5e2effc091623303d4a5764717e8b98a5b2bfccd9e6f3000d1a2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b38
+  coins       = 102132435465768798a9bacbdcedfe0f2031425364758697a8b9cadbecfd0e1f30
+  pkSHA256    = fd26383a508bae7108bb0506c61b01ef9135982b72eedc5e9d748206d94c7119
+  ctSHA256    = abea9e0982239847763b31ffaa72a80872575b126b2da27f11590c64aa022941
+  ssHex       = 241685d23ec61ba022fc05d48f9e0c3c58312faa35250c1ccc85e28d5911f100
+  rejU0Hex    = 54f2593cb362f08a2cf911beea346dc892c063b19f644df5f4baa699cc9d0c53
+  rejUTrailHex= 3930ef39e876797ff8fd9e29ea10218de4d6b7673ff12c1d48d4e5a2f8260c0c
+  rejVTailHex = cb45dd0483785a415c558ce20816c5b69db1027656bf54d747f492e3a3b460a1
+----------------------------------------------------------------------------------------
+KAT SELENE-1 [index=1] (param_id=1, PK=896 B, CT=819 B):
+  skSeed      = 2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d
+  coins       = 45566778899aabbccddeef00112233445566778899aabbccddeeff102132435465
+  pkSHA256    = 72d43d118134acd637456ff2a8a9ea362922cd1d5fad3db2d09665bdd3335a5b
+  ctSHA256    = 671db42b5af78d60febc53a291b5d5bc3d20a73dec28059fcd0d003a3b62550a
+  ssHex       = 4df6d506d16a0a367a8157ea9daa7ee054d2fc836d78a8c29cc22934637bad6e
+  rejU0Hex    = 929e3b069e6f94cee08b3f534402779fcddcfb6a5c2d1c48f0a0d1af2c9b6ce7
+  rejUTrailHex= dd9f8325a71eb817619aa738a0c0a2b5cccfb601e31040658c2cfac52a824613
+  rejVTailHex = df7368ec89e678f96e5f43d9fabfebedf6938609f567aa7a452603f1ecf7e617
+----------------------------------------------------------------------------------------
+KAT SELENE-3 [index=0] (param_id=3, PK=1328 B, CT=1245 B):
+  skSeed      = 05121f2c394653606d7a8794a1aebbc8d5e2effc091623303d4a5764717e8b98a5b2bfccd9e6f3000d1a2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b38
+  coins       = 18293a4b5c6d7e8fa0b1c2d3e4f5061728394a5b6c7d8e9fb0c1d2e3f405162738
+  pkSHA256    = 63bd1f090263051ba167b4de4246a0fa12ca88b0a91fd01d7c95c8726d5200e3
+  ctSHA256    = eb347da7be98abd16432aba77f94d8fd641644b5a23a4efa030b6d3bd1a72f3f
+  ssHex       = 4a948f81a995c4f3819354560344b51bfb443082958f458af9292c7a32efb15f
+  rejU0Hex    = 53b85af3408b6ecad34431bda99ba9e75cc58c5fac7107c81ccb2a1aba5134aa
+  rejUTrailHex= dba8d242625c7c523b7889e0c38055ddde6a48c925d1addbdaad328cf883a495
+  rejVTailHex = d52a8667d4e99ddf0067474417927d074ebca4823af6d95a3f6bb0232ccd25bd
+----------------------------------------------------------------------------------------
+KAT SELENE-3 [index=1] (param_id=3, PK=1328 B, CT=1245 B):
+  skSeed      = 2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d
+  coins       = 4d5e6f8091a2b3c4d5e6f708192a3b4c5d6e7f90a1b2c3d4e5f60718293a4b5c6d
+  pkSHA256    = 3a32a6cf44d1cd5e4c05cc12cb0d5a6bfe2885d83d05ea3d9effec559557ac5e
+  ctSHA256    = db0696477e21242dc6cd6a87c5f9421e4fa5f79b3953e5cb652dc72314ddf454
+  ssHex       = 68de2464279750577ccddac9d1fbed09bee5d542b4bda5dd2a3f745f6d607d8e
+  rejU0Hex    = 53576f22e0fcdb6df878c65a988bfd9e6d16c62c2cb5854b4089519c948544d5
+  rejUTrailHex= a476d43da579f8841277a3a7fdbae492aa93163ea3c7ba0df34d19b2d87513ee
+  rejVTailHex = 35e1686583018f8bb6d29be19c76e787b3fd3551310c66066dd43cf07d1b319e
+----------------------------------------------------------------------------------------
+KAT SELENE-5 [index=0] (param_id=5, PK=1760 B, CT=1926 B):
+  skSeed      = 05121f2c394653606d7a8794a1aebbc8d5e2effc091623303d4a5764717e8b98a5b2bfccd9e6f3000d1a2734414e5b6875828f9ca9b6c3d0ddeaf704111e2b38
+  coins       = 2031425364758697a8b9cadbecfd0e1f30415263748596a7b8c9daebfc0d1e2f40
+  pkSHA256    = 6ed175d102b15d3a77b188eb31539d6cc18e4deae574f5fc169527c2aaf30c25
+  ctSHA256    = 0c181051a2dddbd113d7398ad2bde684120d19e3209722ae83a0a27d2861e6d6
+  ssHex       = a3b349693292b36e4e0e3b46b60f78d9e601ebc91a443a1b0c224d836a2a9a83
+  rejU0Hex    = 07facb7a9d5baee9c286a41d9f8c8f032490945176f2d5c2f222ba7e8d139703
+  rejUTrailHex= baf2f303be98384d55fea1bcd2935d1cfc81e50f263e8d2d2059cad3f8008bbe
+  rejVTailHex = 36f48d7bf343f5b4dd033ef8ae5cdd89e32fa1d8458d5eb1ca76c25ca6dfc6f0
+----------------------------------------------------------------------------------------
+KAT SELENE-5 [index=1] (param_id=5, PK=1760 B, CT=1926 B):
+  skSeed      = 2a3744515e6b7885929facb9c6d3e0edfa0714212e3b4855626f7c8996a3b0bdcad7e4f1fe0b1825323f4c596673808d9aa7b4c1cedbe8f5020f1c293643505d
+  coins       = 5566778899aabbccddeeff102132435465768798a9bacbdcedfe0f203142536475
+  pkSHA256    = ccfd52005e6247f3cd8369808de2a83af6e377dda3e709a8385c3eea1b5a4cfa
+  ctSHA256    = fa99fea8525614b55d76564bc56e559180d8e99c38e104a529f1e1f5ecd956ec
+  ssHex       = de1a436d45ba9544141aeb79a41d9ca43302e6ae0d7a5929a0180f14e82f309a
+  rejU0Hex    = 4e72d67f9777d60a542134fed6877b10e7f47a27a833ee09d2c831e066739e7f
+  rejUTrailHex= 6809813cd13f994ad473cc657549f9739249a40c101039ff7ffa87c69a9b6b27
+  rejVTailHex = fbcdb74719a79205a95a98b23610ebcad02ca6abbf60e3eed83ba8d26bdcd813
+----------------------------------------------------------------------------------------
+ALL SELENE REFERENCE & CANONICAL KAT CHECKS PASSED.
